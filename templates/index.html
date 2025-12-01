@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🎯 Smart Attendance System</h1>
+                <p class="subtitle">Système de pointage intelligent avec reconnaissance faciale</p>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-info">
+                    <h3>Utilisateurs</h3>
+                    <p class="stat-number">{{ total_persons|default(5) }}</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <h3>Présents Aujourd'hui</h3>
+                    <p class="stat-number">{{ present_count|default(0) }}</p>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">🔧</div>
+                <div class="stat-info">
+                    <h3>Mode</h3>
+                    <p class="stat-mode">Détection Faciale</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="card">
+                <h2>🚀 Tableau de Bord</h2>
+                <p>Accédez aux différentes fonctionnalités du système :</p>
+                
+                <div class="action-grid">
+                    <a href="/dashboard" class="action-card">
+                        <div class="action-icon">📊</div>
+                        <h3>Dashboard Complet</h3>
+                        <p>Voir les pointages en temps réel et les statistiques détaillées</p>
+                    </a>
+                    
+                    <a href="/manage" class="action-card">
+                        <div class="action-icon">👥</div>
+                        <h3>Gestion Utilisateurs</h3>
+                        <p>Gérer les personnes enregistrées dans le système</p>
+                    </a>
+                    
+                    <a href="/reports/daily" class="action-card">
+                        <div class="action-icon">📄</div>
+                        <h3>Rapport PDF</h3>
+                        <p>Télécharger le rapport quotidien en PDF</p>
+                    </a>
+                    
+                    <a href="/reports/excel" class="action-card">
+                        <div class="action-icon">📈</div>
+                        <h3>Rapport Excel</h3>
+                        <p>Exporter les données en format Excel</p>
+                    </a>
+                </div>
+            </div>
+
+            <!-- System Info -->
+            <div class="card">
+                <h2>💡 Informations Système</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>🕒 Heure Actuelle:</strong>
+                        <span id="current-time">{{ now.strftime('%H:%M:%S') if now else '' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>📅 Date:</strong>
+                        <span>{{ now.strftime('%d/%m/%Y') if now else '' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>🔧 Statut:</strong>
+                        <span class="status-active">● Système Actif</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+                <h2>⚡ Actions Rapides</h2>
+                <div class="quick-actions">
+                    <button onclick="refreshData()" class="btn btn-primary">
+                        🔄 Actualiser
+                    </button>
+                    <button onclick="showStats()" class="btn btn-secondary">
+                        📊 Voir Stats
+                    </button>
+                    <button onclick="exportData()" class="btn btn-success">
+                        📥 Exporter
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🤖 Smart Attendance System - Développé avec Python & Flask</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mise à jour de l'heure en temps réel
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = 
+                now.toLocaleTimeString('fr-FR');
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function refreshData() {
+            fetch('/api/attendance/today')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Données actualisées:', data);
+                    alert('✅ Données actualisées avec succès!');
+                });
+        }
+
+        function showStats() {
+            window.location.href = '/dashboard';
+        }
+
+        function exportData() {
+            window.open('/reports/excel', '_blank');
+        }
+    </script>
+</body>
+</html>

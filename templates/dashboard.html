@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>📊 Tableau de Bord</h1>
+                <p>Surveillance en temps réel des pointages</p>
+            </div>
+            <a href="/" class="btn btn-back">← Retour</a>
+        </header>
+
+        <!-- Statistics Overview -->
+        <div class="stats-overview">
+            <div class="stat-large present">
+                <h3>✅ Présents</h3>
+                <p class="stat-number-large">{{ present_count }}</p>
+                <p class="stat-subtitle">sur {{ total_persons }} utilisateurs</p>
+            </div>
+            
+            <div class="stat-large absent">
+                <h3>❌ Absents</h3>
+                <p class="stat-number-large">{{ total_persons - present_count }}</p>
+                <p class="stat-subtitle">aujourd'hui</p>
+            </div>
+            
+            <div class="stat-large rate">
+                <h3>📈 Taux de Présence</h3>
+                <p class="stat-number-large">{{ "%.1f"|format(absence_rate) }}%</p>
+                <p class="stat-subtitle">moyenne</p>
+            </div>
+        </div>
+
+        <!-- Today's Attendance -->
+        <div class="card">
+            <div class="card-header">
+                <h2>✅ Présences Aujourd'hui</h2>
+                <span class="badge">{{ today_data|selectattr("2")|list|length }} personnes</span>
+            </div>
+            
+            {% if today_data and today_data|selectattr("2")|list %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Rôle</th>
+                            <th>Arrivée</th>
+                            <th>Départ</th>
+                            <th>Durée</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for name, role, check_in, check_out, duration in today_data %}
+                            {% if check_in %}
+                            <tr>
+                                <td class="user-name">{{ name }}</td>
+                                <td class="user-role">{{ role }}</td>
+                                <td class="time-in">{{ check_in[11:16] if check_in else 'N/A' }}</td>
+                                <td class="time-out">{{ check_out[11:16] if check_out else 'En cours' }}</td>
+                                <td class="duration">
+                                    {% if duration %}
+                                        {{ duration }} min
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="status-badge present">Présent</span>
+                                </td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <h3>Aucune présence enregistrée</h3>
+                <p>Aucun pointage n'a été enregistré pour aujourd'hui.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Absent Today -->
+        <div class="card">
+            <div class="card-header">
+                <h2>❌ Absents Aujourd'hui</h2>
+                <span class="badge badge-absent">{{ absent_today|length }} personnes</span>
+            </div>
+            
+            {% if absent_today %}
+            <div class="absent-grid">
+                {% for name, role in absent_today %}
+                <div class="absent-card">
+                    <div class="absent-avatar">{{ name[0] }}</div>
+                    <div class="absent-info">
+                        <h4>{{ name }}</h4>
+                        <p>{{ role }}</p>
+                    </div>
+                    <span class="status-badge absent">Absent</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🎉</div>
+                <h3>Parfait !</h3>
+                <p>Tout le monde est présent aujourd'hui.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Weekly Stats -->
+<div class="card">
+    <div class="card-header">
+        <h2>📅 Statistiques de la Semaine</h2>
+    </div>
+    <div class="weekly-stats">
+        {% if weekly_stats %}
+            {% for date, count in weekly_stats %}
+            <div class="week-day" data-count="{{ count }}" data-total="{{ total_persons }}">
+                <div class="day-date">{{ date }}</div>
+                <div class="day-bar">
+                    <div class="bar-fill" data-width="{{ (count / total_persons * 100)|round|int }}"></div>
+                </div>
+                <div class="day-count">{{ count }}/{{ total_persons }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <p>Aucune donnée disponible pour la semaine.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+        <!-- Export Actions -->
+        <div class="card">
+            <h2>📤 Exporter les Données</h2>
+            <div class="export-actions">
+                <a href="/reports/daily" class="btn btn-pdf">📄 Télécharger PDF</a>
+                <a href="/reports/excel" class="btn btn-excel">📈 Exporter Excel</a>
+                <button onclick="window.print()" class="btn btn-print">🖨️ Imprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            window.location.reload();
+        }, 30000);
+
+        // Add animation to new entries
+        document.addEventListener('DOMContentLoaded', function() {
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            rows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 0.1}s`;
+                row.classList.add('fade-in');
+            });
+        });
+    </script>
+</body>
+</html>

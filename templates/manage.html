@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Utilisateurs - Smart Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>👥 Gestion des Utilisateurs</h1>
+                <p>Gérez les personnes enregistrées dans le système</p>
+            </div>
+            <a href="/" class="btn btn-back">← Retour</a>
+        </header>
+
+        <!-- Add User Form -->
+        <div class="card">
+            <h2>➕ Ajouter un Utilisateur</h2>
+            <form id="add-user-form" class="user-form">
+                <div class="form-group">
+                    <label for="user-name">Nom Complet *</label>
+                    <input type="text" id="user-name" name="name" required 
+                           placeholder="Ex: Jean Dupont">
+                </div>
+                
+                <div class="form-group">
+                    <label for="user-role">Rôle</label>
+                    <select id="user-role" name="role">
+                        <option value="Employee">Employé</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Admin">Administrateur</option>
+                        <option value="Intern">Stagiaire</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    ✅ Ajouter l'Utilisateur
+                </button>
+            </form>
+        </div>
+
+        <!-- Users List -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Liste des Utilisateurs</h2>
+                <span class="badge">{{ persons|length }} utilisateurs</span>
+            </div>
+
+            {% if persons %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Rôle</th>
+                            <th>Date d'Ajout</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for name, role, date_added in persons %}
+                        <tr>
+                            <td class="user-name">
+                                <div class="user-avatar">{{ name[0] }}</div>
+                                {{ name }}
+                            </td>
+                            <td>
+                                <span class="role-badge {{ role|lower }}">
+                                    {{ role }}
+                                </span>
+                            </td>
+                            <td class="date-added">
+                                {{ date_added[:10] }}
+                            </td>
+                            <td>
+                                <span class="status-badge active">
+                                    ● Actif
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-small btn-info" 
+                                            onclick="viewUser('{{ name }}')">
+                                        👁️ Voir
+                                    </button>
+                                    <button class="btn btn-small btn-warning"
+                                            onclick="editUser('{{ name }}', '{{ role }}')">
+                                        ✏️ Modifier
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>Aucun utilisateur</h3>
+                <p>Commencez par ajouter des utilisateurs au système.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- User Statistics -->
+        <div class="card">
+            <h2>📊 Statistiques des Utilisateurs</h2>
+            <div class="user-stats">
+                <div class="user-stat">
+                    <h3>Total Utilisateurs</h3>
+                    <p class="stat-number">{{ persons|length }}</p>
+                </div>
+                
+                <div class="user-stat">
+                    <h3>Employés</h3>
+                    <p class="stat-number">
+                        {{ persons|selectattr("1", "equalto", "Employee")|list|length }}
+                    </p>
+                </div>
+                
+                <div class="user-stat">
+                    <h3>Managers</h3>
+                    <p class="stat-number">
+                        {{ persons|selectattr("1", "equalto", "Manager")|list|length }}
+                    </p>
+                </div>
+                
+                <div class="user-stat">
+                    <h3>Administrateurs</h3>
+                    <p class="stat-number">
+                        {{ persons|selectattr("1", "equalto", "Admin")|list|length }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Actions -->
+        <div class="card">
+            <h2>⚡ Actions Groupées</h2>
+            <div class="bulk-actions">
+                <button class="btn btn-secondary" onclick="exportUsers()">
+                    📥 Exporter la Liste
+                </button>
+                <button class="btn btn-warning" onclick="refreshUsers()">
+                    🔄 Actualiser
+                </button>
+                <button class="btn btn-danger" onclick="clearAllData()">
+                    🗑️ Tout Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add user form submission
+        document.getElementById('add-user-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const userData = {
+                name: formData.get('name'),
+                role: formData.get('role')
+            };
+
+            fetch('/api/add_person', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(userData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ Utilisateur ajouté avec succès!');
+                    this.reset();
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    alert('❌ Erreur: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Erreur lors de l\'ajout');
+            });
+        });
+
+        function viewUser(name) {
+            alert(`Détails de l'utilisateur: ${name}`);
+            // Ici vous pouvez implémenter une modal avec plus de détails
+        }
+
+        function editUser(name, role) {
+            const newName = prompt(`Modifier le nom de ${name}:`, name);
+            const newRole = prompt(`Modifier le rôle (actuel: ${role}):`, role);
+            
+            if (newName && newRole) {
+                alert(`✅ ${name} modifié avec succès!`);
+                // Implémenter la logique de modification
+            }
+        }
+
+        function exportUsers() {
+            alert('📥 Fonction d\'export à implémenter');
+        }
+
+        function refreshUsers() {
+            window.location.reload();
+        }
+
+        function clearAllData() {
+            if (confirm('⚠️ Êtes-vous sûr de vouloir supprimer toutes les données ? Cette action est irréversible.')) {
+                alert('🗑️ Fonction de suppression à implémenter');
+            }
+        }
+    </script>
+</body>
+</html>
